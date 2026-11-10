@@ -47,7 +47,7 @@ curl -H "X-Password: mypass" https://brewpage.app/api/html/public/aBcDeFgHiJ
 
 ## Auto-expire with TTL
 
-Set TTL to expire content after 1–30 days (default 15); owner-specific caps and eligible automatic extensions can affect the returned expiry:
+Set TTL to expire content after 1–30 days (default 15; up to 90 with an owner token in a profile); owner-specific caps and eligible automatic extensions can affect the returned expiry:
 
 ```bash
 curl -X POST 'https://brewpage.app/api/html?ttl=30' \
@@ -87,7 +87,7 @@ curl 'https://brewpage.app/api/json?ns=myapp' -H "X-Owner-Token: your-owner-toke
 
 ## Gallery for discovery
 
-Unpassworded `public` publications may qualify for gallery/search discovery. Eligible public native HTML, sites and files may permit indexing; unlisted, protected or otherwise ineligible native responses carry `noindex`:
+Unpassworded `public` HTML, sites and files are listed in the gallery and sitemap, so Google, Bing and AI search can find and index them; private and password-protected publications carry `noindex`:
 
 ```bash
 curl https://brewpage.app/api/gallery

@@ -98,13 +98,15 @@ Upload report.md to brewpage.app
 
 ### Install (one-time)
 
+**Remote (no install)** — Add `https://brewpage.app/mcp` as a custom connector / remote MCP server by URL in Claude.ai, ChatGPT or any Streamable HTTP client. No auth; same 25 tools. Claude Code: `claude mcp add --transport http brewpage https://brewpage.app/mcp`.
+
 **Claude Desktop** — `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
     "brewpage": {
       "command": "npx",
-      "args": ["-y", "brewpage-mcp@1.9.3"]
+      "args": ["-y", "brewpage-mcp@1.18.0"]
     }
   }
 }
@@ -116,7 +118,7 @@ Upload report.md to brewpage.app
   "mcpServers": {
     "brewpage": {
       "command": "npx",
-      "args": ["-y", "brewpage-mcp@1.9.3"]
+      "args": ["-y", "brewpage-mcp@1.18.0"]
     }
   }
 }
@@ -188,7 +190,7 @@ curl -X POST 'https://brewpage.app/api/files?ns=assets' \
 
 > **Save your `ownerToken`!** It's the only way to delete or update content later.
 
-Use the exact returned `link` for sharing; the example above is a legacy response. REST omitted `ns` defaults to `public`; MCP omitted `namespace` generates an unlisted namespace. Public discovery and native indexing depend on eligibility and password protection.
+Use the exact returned `link` for sharing; the example above is a legacy response. REST omitted `ns` publishes privately; MCP omitted `namespace` generates a private namespace. `public` lists HTML, sites and files in the gallery and sitemap; password-protected publications are never listed.
 
 ### With Options
 

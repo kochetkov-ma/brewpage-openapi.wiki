@@ -23,7 +23,7 @@ GET    /api/html?ns={ns}      → Owner-scoped list (X-Owner-Token)
 
 **Headers:** `X-Owner-Token: tok_xxx` (update/delete) · `X-Password: secret` (protected pages)
 
-Creation options use query parameters `ns`, `format`, `ttl`, `tags` and the `X-Password` header. REST omitted `ns` defaults to `public`; MCP omitted `namespace` generates an unlisted namespace. Use exact returned links. Rendered HTML/code, original owner-only `/source`, and browser viewers are distinct representations.
+Creation options use query parameters `ns`, `format`, `ttl`, `tags` and the `X-Password` header. REST omitted `ns` publishes privately; MCP omitted `namespace` generates a private namespace. Use exact returned links. Rendered HTML/code, original owner-only `/source`, and browser viewers are distinct representations.
 
 ---
 
@@ -38,7 +38,7 @@ DELETE /api/kv/{ns}/{id}/{key}  → Delete key
 DELETE /api/kv/{ns}/{id}        → Delete store
 ```
 
-Limits: **1,000 keys/store**, **1 MB/value**
+Limits: **1,000 keys/store**, **1 MiB/value**
 
 ---
 
@@ -52,7 +52,7 @@ GET    /api/json?ns={ns}       → Owner-scoped list (X-Owner-Token)
 DELETE /api/json/{ns}/{id}     → Delete document (X-Owner-Token)
 ```
 
-Limits: **10,000 docs/namespace**, **1 MB/document**
+Limits: **10,000 docs/namespace**, **1 MiB/document**
 
 ---
 
@@ -65,7 +65,7 @@ GET    /api/files?ns={ns}                → Owner-scoped list (X-Owner-Token)
 DELETE /api/files/{ns}/{id}              → Delete file
 ```
 
-Limits: **5 MB/file**, **1,000 files/namespace**
+Limits: **5 MiB/file**, **1,000 files/namespace**
 
 ---
 
@@ -79,19 +79,39 @@ Limits: **5 MB/file**, **1,000 files/namespace**
 | Serve site file | `GET` | `/api/sites/{ns}/{id}/files/{filePath}` |
 | Delete site | `DELETE` | `/api/sites/{ns}/{id}` |
 
-**Query params (upload):** `ns` (default: public), `tags` (comma-separated), `ttl` (1-30 days), `entry` (override entry file)
+**Query params (upload):** `ns` (omitted: private), `tags` (comma-separated), `ttl` (1-30 days, 90 with a profile token), `entry` (override entry file)
 **Headers:** `X-Password` (protection), `X-Owner-Token` (owner grouping / info / delete)
 **Response (201):** `id`, `namespace`, `entryFile`, `link`, `ownerLink`, `fileCount`, `totalSizeBytes`, `expiresAt`, `tags`, `ownerToken`
+**Limits:** `GET /api/limits` (bytes). Entry: `entry`, else root `index.html`, else the shallowest HTML file. System files (`.DS_Store`, `__MACOSX/`, ...) are skipped and never count.
+**Errors:** `400` site limit hit (message names it), bad ZIP or `..` path; `413` request over 25 MiB, too many parts or an overlong file name/path; `422` no servable file left
 
 ---
 
 ## Gallery & Stats
 
 ```
-GET /api/gallery                   → Browse eligible public publications
+GET /api/gallery                   → Browse the public gallery
 GET /api/gallery?search=query      → Search
 GET /api/stats                      → Platform statistics
+GET /api/limits                     → Current upload limits (bytes)
 ```
+
+---
+
+## Custom Domains
+
+Show one HTML page (format `html`, no password) or one site on a domain you own. Free, 5 per profile; `X-Owner-Token` must be in a free BrewPage profile (`/api/domains` takes an admin token of the profile). `{type}`: `html` or `site`.
+
+```
+PUT    /api/publications/{type}/{ns}/{id}/domain        → Connect {"hostname":"www.example.com"}; answers the DNS records[]
+POST   /api/publications/{type}/{ns}/{id}/domain/check  → Check DNS now: pending_dns → verifying → active
+GET    /api/publications/{type}/{ns}/{id}/domain        → Current state
+DELETE /api/publications/{type}/{ns}/{id}/domain        → Remove it and free the slot
+GET    /api/domains                                     → Domains of the profile: {limit, used, items}
+POST   /api/html?domain=www.example.com                 → Publish and connect in one call (also POST /api/sites)
+```
+
+Create exactly the returned `records` at your DNS provider: TXT `_brewpage.<host>` plus CNAME to `domains.brewpage.app`; a root domain takes the A record shown, or ALIAS. HTTPS is issued automatically and the BrewPage link keeps working.
 
 ---
 
@@ -109,13 +129,14 @@ Limits depend on operation and visibility. Handle `429` and any `Retry-After` he
 
 | Resource | Max Size | Max Count |
 |----------|----------|-----------|
-| HTML page | 5 MB | — |
-| KV value | 1 MB | 1,000 keys/store |
-| JSON doc | 1 MB | 10,000 docs/namespace |
-| File | 5 MB | 1,000 files/ns |
-| Site | 20 MB total, 5 MB/file | 100 files/site |
-| TTL | 1–30 days (default 15) | — |
+| HTML page | 5 MiB | — |
+| KV value | 1 MiB | 1,000 keys/store |
+| JSON doc | 1 MiB | 10,000 docs/namespace |
+| File | 5 MiB | 1,000 files/ns |
+| Site | 20 MiB total, 5 MiB/file | 200 files/site |
+| Request | 25 MiB per request | — |
+| TTL | 1–30 days, 90 with a profile token (default 15) | — |
 
-Repository defaults use MiB; video files allow up to 20 MiB. Deployment and owner-specific TTL caps can differ. Eligible content may receive automatic TTL extensions; `expiresAt` is authoritative. Site republishing without a new TTL retains the existing expiry. A ZIP uploaded as `archive` to `/api/sites` is extracted for hosting; a ZIP sent to `/api/files` is hosted as a file.
+Sizes are MiB; video files allow up to 20 MiB; current values per type: `GET /api/limits`. Deployment and owner-specific TTL caps can differ. Eligible content may receive automatic TTL extensions; `expiresAt` is authoritative. Site republishing without a new TTL retains the existing expiry. A ZIP uploaded as `archive` to `/api/sites` is extracted for hosting; a ZIP sent to `/api/files` is hosted as a file.
 
-Unpassworded `public` publications may qualify for gallery/search. Eligible public native HTML/sites/files may permit indexing; unlisted, protected or otherwise ineligible native responses carry `noindex`. Public namespace is not a guarantee of listing or indexing.
+Unpassworded `public` HTML, sites and files are listed in the gallery and sitemap and can be indexed by search engines; private and password-protected publications carry `noindex`. JSON and KV are never listed.

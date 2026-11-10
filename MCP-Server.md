@@ -22,6 +22,23 @@ Use BrewPage directly from Claude Desktop, Claude Code, or any MCP client.
 
 ## Install
 
+### Remote (no install)
+
+Add `https://brewpage.app/mcp` as a custom connector / remote MCP server by URL in Claude.ai, ChatGPT or any Streamable HTTP client. No auth; same 25 tools.
+
+Claude Code: `claude mcp add --transport http brewpage https://brewpage.app/mcp`, or in `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "brewpage": {
+      "type": "http",
+      "url": "https://brewpage.app/mcp"
+    }
+  }
+}
+```
+
 ### Claude Desktop
 
 Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
@@ -31,7 +48,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
   "mcpServers": {
     "brewpage": {
       "command": "npx",
-      "args": ["-y", "brewpage-mcp@1.9.3"]
+      "args": ["-y", "brewpage-mcp@1.18.0"]
     }
   }
 }
@@ -41,14 +58,14 @@ Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ### Claude Code
 
-Run `claude mcp add --transport stdio --scope project brewpage -- npx -y brewpage-mcp@1.9.3`, or add this to project-root `.mcp.json`:
+Run `claude mcp add --transport stdio --scope project brewpage -- npx -y brewpage-mcp@1.18.0`, or add this to project-root `.mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "brewpage": {
       "command": "npx",
-      "args": ["-y", "brewpage-mcp@1.9.3"]
+      "args": ["-y", "brewpage-mcp@1.18.0"]
     }
   }
 }
@@ -57,7 +74,7 @@ Run `claude mcp add --transport stdio --scope project brewpage -- npx -y brewpag
 ### Direct run
 
 ```bash
-npx -y brewpage-mcp@1.9.3
+npx -y brewpage-mcp@1.18.0
 ```
 
 ---
@@ -66,12 +83,21 @@ npx -y brewpage-mcp@1.9.3
 
 | Tool | What it does |
 |------|-------------|
-| `publish_html` | Publish HTML or Markdown → URL + token |
-| `publish_file` | Upload file from URL → URL + token |
+| `publish_html` | Publish HTML, Markdown, code or JSON → URL + token |
+| `publish_file` | Upload file from URL → URL + token; HTML and Markdown become pages |
 | `publish_site` | Publish a multi-file HTML site from HTML content (`entryContent`, `namespace?`, `password?`, `ttlDays?`) |
-| `delete_resource` | Delete with owner token |
+| `delete_resource` | Delete with owner token (incl. sites) |
+| `set_visibility` | Hide or show a public publication; link unchanged |
+| `set_title` | Rename an HTML page or site; kept on republish |
+| `bind_token` | Add a token to your profile (admin token) |
+| `mint_token` | Mint a profile token, shown once (admin token) |
+| `set_domain` | Connect a domain you own to an HTML page or site → DNS records to create |
+| `check_domain` | Check the domain's DNS; `pending_dns` → `verifying` → `active` |
+| `list_domains` | List the profile's custom domains (admin token) |
+| `remove_domain` | Remove a custom domain; BrewPage link keeps working |
 | `get_page` | Fetch the API's rendered HTML or raw code response; original authored source is owner-only |
 | `get_stats` | Platform statistics |
+| `get_limits` | Current upload limits (`GET /api/limits`) |
 | `republish_site` | Replace a site's files with owner authority |
 | `update_html` | Update HTML with owner authority |
 | `publish_json` | Publish a JSON document |
@@ -80,10 +106,10 @@ npx -y brewpage-mcp@1.9.3
 | `publish_kv` | Create a KV store |
 | `set_kv` | Upsert a key with owner authority |
 | `get_kv` | Read a key |
-| `search_gallery` | Search eligible public publications |
+| `search_gallery` | Search the public gallery |
 | `update_hosting` | Change hosting with owner authority and the expected hosting version |
 
-Omitted `namespace` generates an unlisted namespace. Use `public` explicitly for discovery eligibility; password protection excludes discovery independently. Unlisted links remain readable by anyone who has them unless protected. Keep the exact server-returned `link`, cohort and effective mode. Eligible public native HTML, sites and files may permit indexing; unlisted, protected or otherwise ineligible native responses carry `noindex`.
+Omitted `namespace` is private (a generated namespace): unlisted and not indexed; anyone with the link can still open it. `public` lists HTML, sites and files in the gallery and sitemap, so Google, Bing and AI search can index them. Password-protected publications are never listed. Keep the exact server-returned `link`, cohort and effective mode.
 
 ---
 
@@ -119,15 +145,18 @@ Omitted `namespace` generates an unlisted namespace. Use `public` explicitly for
 | "Set it to expire in 30 days" | `publish_html` (ttlDays) |
 | "Delete my page demo/abc123, token tok_xyz" | `delete_resource` |
 | "Show BrewPage stats" | `get_stats` |
+| "How many files can a BrewPage site have?" | `get_limits` |
 
 ---
 
 ## Owner Token
 
 Every publish response includes an **owner token**. This token is:
-- The **only** way to delete or update your content
+- Needed to delete or update your content
 - **Not recoverable** if lost
 - Claude will always remind you to save it
+
+Optional: sign in free (Google or any email) at https://account.brewpage.app to never lose your pages or tokens and to mint tokens that never expire. Not needed to publish.
 
 ---
 
@@ -136,6 +165,7 @@ Every publish response includes an **owner token**. This token is:
 | Env Variable | Default | Description |
 |-------------|---------|-------------|
 | `BREWPAGE_URL` | `https://brewpage.app` | API base URL |
+| `BREWPAGE_OWNER_TOKEN` | unset | Default owner token; never printed |
 
 ---
 
