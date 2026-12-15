@@ -65,7 +65,8 @@ GET    /api/files?ns={ns}                → Owner-scoped list (X-Owner-Token)
 DELETE /api/files/{ns}/{id}              → Delete file
 ```
 
-Limits: **5 MiB/file**, **1,000 files/namespace**
+Limits: **5 MiB/file** (video **20 MiB**, **50 MiB** with a free profile's `X-Owner-Token`), **1,000 files/namespace**
+**Errors:** `400` file over its limit; `413` `VIDEO_TOO_LARGE` video over its limit (`accountUrl`: free sign-up that raises it); `413` without a code: request over 25 MiB, or 51 MiB with a free profile's `X-Owner-Token`
 
 ---
 
@@ -79,7 +80,7 @@ Limits: **5 MiB/file**, **1,000 files/namespace**
 | Serve site file | `GET` | `/api/sites/{ns}/{id}/files/{filePath}` |
 | Delete site | `DELETE` | `/api/sites/{ns}/{id}` |
 
-**Query params (upload):** `ns` (omitted: private), `tags` (comma-separated), `ttl` (1-30 days, 90 with a profile token), `entry` (override entry file)
+**Query params (upload):** `ns` (omitted: private), `tags` (comma-separated), `ttl` (days: up to 30 days without an account, up to 90 with a free profile; a default applies when omitted), `entry` (override entry file)
 **Headers:** `X-Password` (protection), `X-Owner-Token` (owner grouping / info / delete)
 **Response (201):** `id`, `namespace`, `entryFile`, `link`, `ownerLink`, `fileCount`, `totalSizeBytes`, `expiresAt`, `tags`, `ownerToken`
 **Limits:** `GET /api/limits` (bytes). Entry: `entry`, else root `index.html`, else the shallowest HTML file. System files (`.DS_Store`, `__MACOSX/`, ...) are skipped and never count.
@@ -91,9 +92,11 @@ Limits: **5 MiB/file**, **1,000 files/namespace**
 
 ```
 GET /api/gallery                   → Browse the public gallery
-GET /api/gallery?search=query      → Search
+GET /api/gallery?q=query           → Search titles
+GET /api/gallery?type=image        → Filter by card type (html, markdown, site, file, pdf, ...)
 GET /api/stats                      → Platform statistics
 GET /api/limits                     → Current upload limits (bytes)
+GET /api/templates?q=wedding%20rsvp → Find an official template; POST a copy to its publishUrl
 ```
 
 ---
@@ -117,7 +120,7 @@ Create exactly the returned `records` at your DNS provider: TXT `_brewpage.<host
 
 ## Page data
 
-An HTML page or site can save what its visitors enter (form answers, guestbook, votes, scores). Publish it with a `state` member in the JSON body of `POST /api/html` (a `state` form field on `POST /api/sites`) and load `https://brewpage.app/js/state.js` in the page; `{}` is enough. The author reads and manages the entries with `X-Owner-Token`, or with the key of the management link as `X-Manage-Key`.
+An HTML page or site can save what its visitors enter (form answers, guestbook, votes, scores). Publish it with a `state` member in the JSON body of `POST /api/html` (a `state` form field on `POST /api/sites`) and load `https://brewpage.app/js/state.js` in the page; `{}` is enough. The create answer's `stateApplied: true` confirms the settings were stored (`false`: none stored, see `notices`). The author reads and manages the entries with `X-Owner-Token`, or with the key of the management link as `X-Manage-Key`.
 
 ```
 GET    /api/{ns}/{id}/state                    → Settings, each list's entry count and size, usage
@@ -129,6 +132,14 @@ DELETE /api/{ns}/{id}/state/{col}?before=      → Delete entries by time (after
 ```
 
 Lists are `private` by default (each visitor reads and writes only their own entries), or `shared` (everyone reads); `write: "author"` makes a shared list author-only. The author reads everything.
+
+Where list rules end (check or fix a save, act after it, take a slot once), add server code with Brew Lambda: the text of `lambda.js` as the `lambda` member of the `POST /api/html` JSON body (a `lambda` form field on `POST /api/sites`), sent with a free profile's `X-Owner-Token`; `null` on `PUT` removes it. Guide: [brewpage.app/lambda](https://brewpage.app/lambda).
+
+```
+GET    /api/{ns}/{id}/lambda                   → Code, switches, counters, usage, newest runs with logs
+GET    /api/{ns}/{id}/lambda/runs?offset=      → Older runs
+PATCH  /api/{ns}/{id}/lambda                   → {enabled, accountRead}
+```
 
 ---
 
@@ -150,10 +161,11 @@ Limits depend on operation and visibility. Handle `429` and any `Retry-After` he
 | KV value | 1 MiB | 1,000 keys/store |
 | JSON doc | 1 MiB | 10,000 docs/namespace |
 | File | 5 MiB | 1,000 files/ns |
+| Video file | 20 MiB; 50 MiB with a free profile | 24-hour total: 64 MiB per IP without an account, 256 MiB per account |
 | Site | 20 MiB total, 5 MiB/file | 200 files/site |
-| Request | 25 MiB per request | — |
-| TTL | 1–30 days, 90 with a profile token (default 15) | — |
+| Request | 25 MiB; 51 MiB for a file upload with a free profile | — |
+| TTL | Up to 30 days without an account, up to 90 with a free profile; a default applies when `ttl` is omitted | — |
 
-Sizes are MiB; video files allow up to 20 MiB; current values per type: `GET /api/limits`. Deployment and owner-specific TTL caps can differ. Eligible content may receive automatic TTL extensions; `expiresAt` is authoritative. Site republishing without a new TTL retains the existing expiry. A ZIP uploaded as `archive` to `/api/sites` is extracted for hosting; a ZIP sent to `/api/files` is hosted as a file.
+Sizes are MiB; current values per type: `GET /api/limits`. The 50 MiB video limit is for REST uploads with a free profile's `X-Owner-Token` and for MCP calls on a connected BrewPage account; other MCP calls take video up to 20 MiB. Videos inside a site count toward the 24-hour total. Deployment and owner-specific TTL caps can differ. Eligible content may receive automatic TTL extensions; `expiresAt` is authoritative. Site republishing without a new TTL retains the existing expiry. A ZIP uploaded as `archive` to `/api/sites` is extracted for hosting; a ZIP sent to `/api/files` is hosted as a file.
 
 Unpassworded `public` HTML, sites and files are listed in the gallery and sitemap and can be indexed by search engines; private and password-protected publications carry `noindex`. JSON and KV are never listed.

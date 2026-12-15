@@ -98,7 +98,7 @@ Upload report.md to brewpage.app
 
 ### Install (one-time)
 
-**Remote (no install)** — One remote MCP server for every client: `https://brewpage.app/mcp` (Streamable HTTP, no authentication, same 30 tools). Add it by URL in Claude (a custom connector), ChatGPT (a custom MCP server) or any Streamable HTTP client. In Claude: **Customize** > **Connectors** > **+ Add** > **Add custom connector**, paste the URL, choose **No sign in**. Claude Code: `claude mcp add --transport http brewpage --scope user https://brewpage.app/mcp`.
+**Remote (no install)** — One remote MCP server for every client: `https://brewpage.app/mcp` (Streamable HTTP; works without sign-in, sign-in recommended so your pages land in your BrewPage account). Add it by URL in Claude (a custom connector), ChatGPT (a custom MCP server) or any Streamable HTTP client. In Claude: **Customize** > **Connectors** > **+ Add** > **Add custom connector**, paste the URL and choose **Sign in when needed** under Authentication. Claude Code: `claude mcp add --transport http brewpage --scope user https://brewpage.app/mcp`, then sign in with `/mcp` → **brewpage** → **Authenticate** or `claude mcp login brewpage`. Codex: `codex mcp add brewpage --url https://brewpage.app/mcp`, then `codex mcp login brewpage`. Every client: [MCP Server, sign-in](MCP-Server#remote-no-install) and https://brewpage.app/integrations#mcp-sign-in.
 
 **Claude Desktop, local fallback (stdio, needs Node.js)** — `claude_desktop_config.json`:
 ```json
@@ -106,7 +106,7 @@ Upload report.md to brewpage.app
   "mcpServers": {
     "brewpage": {
       "command": "npx",
-      "args": ["-y", "brewpage-mcp@1.19.1"]
+      "args": ["-y", "brewpage-mcp@3.11.0"]
     }
   }
 }
@@ -118,7 +118,7 @@ Upload report.md to brewpage.app
   "mcpServers": {
     "brewpage": {
       "command": "npx",
-      "args": ["-y", "brewpage-mcp@1.19.1"]
+      "args": ["-y", "brewpage-mcp@3.11.0"]
     }
   }
 }
@@ -131,7 +131,7 @@ Just tell Claude what to publish:
 | You say | What happens |
 |---------|-------------|
 | "Publish this HTML to BrewPage" | `publish_html` → URL + token |
-| "Create a BrewPage with my notes" | `publish_html` (MARKDOWN) |
+| "Create a BrewPage with my notes" | `publish_html` (format markdown) |
 | "Upload this image to BrewPage" | `publish_file` |
 | "Delete page demo/abc123 token tok_xyz" | `delete_resource` |
 
